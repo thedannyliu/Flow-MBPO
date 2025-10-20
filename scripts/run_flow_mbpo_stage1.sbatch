@@ -10,40 +10,37 @@ set -euo pipefail
 
 module load cuda/12.1 || true
 
-CONDA_ROOT=${CONDA_ROOT:-/storage/ice1/2/9/eliu354/miniconda3}
-CONDA_ENV_PATH=/storage/ice1/2/9/eliu354/conda_envs/flow-mbpo
-CONDA_SH="$CONDA_ROOT/etc/profile.d/conda.sh"
-
-if [[ ! -f "$CONDA_SH" ]]; then
-  echo "[ERROR] conda initialization script not found at $CONDA_SH." >&2
+# Bypass conda; use the env directly
+ENV_PATH=${ENV_PATH:-/storage/ice1/2/9/eliu354/conda_envs/flow-mbpo}
+if [[ ! -x "$ENV_PATH/bin/python" ]]; then
+  echo "[ERROR] missing python at $ENV_PATH/bin/python" >&2
   exit 1
 fi
 
-# shellcheck disable=SC1090
-source "$CONDA_SH"
-if ! conda activate "$CONDA_ENV_PATH" >/dev/null 2>&1; then
-  echo "[ERROR] failed to activate conda environment '$CONDA_ENV_PATH'." >&2
-  exit 1
-fi
-
-export PATH="$CONDA_PREFIX/bin:${PATH//:$CONDA_PREFIX\/bin/}"
+export PATH="$ENV_PATH/bin:${PATH//:$ENV_PATH\/bin/}"
 hash -r
 
-export PYTHON="$CONDA_PREFIX/bin/python"
-export MUJOCO_GL=${MUJOCO_GL:-osmesa}
+export PYTHON="$ENV_PATH/bin/python"
+# Prefer EGL on GPU nodes to avoid OSMesa + PyOpenGL issues
+export MUJOCO_GL=${MUJOCO_GL:-egl}
+export MUJOCO_EGL_DEVICE_ID=${MUJOCO_EGL_DEVICE_ID:-0}
+# Ensure PyOpenGL (if imported) also uses EGL
+export PYOPENGL_PLATFORM=${PYOPENGL_PLATFORM:-egl}
+# Ignore user site-packages (~/.local) to prevent version leakage
+export PYTHONNOUSERSITE=1
+# Reduce TensorFlow verbosity when imported transitively
+export TF_CPP_MIN_LOG_LEVEL=${TF_CPP_MIN_LOG_LEVEL:-2}
 export OMP_NUM_THREADS=${OMP_NUM_THREADS:-4}
 
-if [[ -n "${CONDA_PREFIX:-}" ]]; then
-  NV_ROOT="$CONDA_PREFIX/lib/python3.$(python -c 'import sys; print(sys.version_info.minor)')/site-packages/nvidia"
-  export LD_LIBRARY_PATH="$CONDA_PREFIX/lib:$NV_ROOT/nvjitlink/lib:$NV_ROOT/cublas/lib:$NV_ROOT/cusparse/lib:$NV_ROOT/cudnn/lib:$NV_ROOT/cusolver/lib:$NV_ROOT/cufft/lib:$NV_ROOT/curand/lib:$NV_ROOT/nvtx/lib:${LD_LIBRARY_PATH:-}"
-fi
+NV_ROOT="$ENV_PATH/lib/python3.$($PYTHON -c 'import sys; print(sys.version_info.minor)')/site-packages/nvidia"
+export LD_LIBRARY_PATH="$ENV_PATH/lib:$NV_ROOT/nvjitlink/lib:$NV_ROOT/cublas/lib:$NV_ROOT/cusparse/lib:$NV_ROOT/cudnn/lib:$NV_ROOT/cusolver/lib:$NV_ROOT/cufft/lib:$NV_ROOT/curand/lib:$NV_ROOT/nvtx/lib:${LD_LIBRARY_PATH:-}"
 
 mkdir -p logs
 
 echo "[env] python=$PYTHON"
 "$PYTHON" -V
 
-ENVS=(${ENVS:-Hopper-v2 Walker2d-v2})
+ENVS=(${ENVS:-Hopper-v4 Walker2d-v4})
 SEEDS=(${SEEDS:-0 1 2 3 4})
 
 NUM_EPOCH=${NUM_EPOCH:-300}

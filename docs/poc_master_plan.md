@@ -4,7 +4,7 @@
 
 Swap the MBPO Gaussian ensemble for a Conditional Flow Matching (CFM) residual model of Δs as a drop‑in alternative inside the existing `mbpo_pytorch` codebase. Keep SAC, replay, training loop, logging, and rollout plumbing unchanged.
 
-Stage‑1: Fix rollout horizon to L=1 via arguments only (no trust gates/retries/schedules). Use the same learned reward pathway as the baseline. Start with Hopper-v2 and Walker2d-v2. Compare learning curves, model errors, and wall‑clock.
+Stage‑1: Fix rollout horizon to L=1 via arguments only (no trust gates/retries/schedules). Use the same learned reward pathway as the baseline. Start with Hopper-v4 and Walker2d-v4. Compare learning curves, model errors, and wall‑clock.
 
 Stage‑2 (ambition): If Stage‑1 passes, explicitly evaluate whether CFM supports longer, more stable model rollouts than the BNN baseline (L>1) under identical control settings. This is the core value proposition we ultimately care about.
 
@@ -14,10 +14,10 @@ Stage‑2 (ambition): If Stage‑1 passes, explicitly evaluate whether CFM suppo
 
 **Environments (as implemented in repo)**
 
-- Hopper-v2 (termination already implemented in `predict_env.py`)
-- Walker2d-v2 (termination already implemented in `predict_env.py`)
+- Hopper-v4 (termination already implemented in `predict_env.py`)
+- Walker2d-v4 (termination already implemented in `predict_env.py`)
 
-Optional later (requires termination updates first): HalfCheetah, Ant, v4 suites.
+Optional later (requires termination updates first): HalfCheetah, Ant.
 
 **Core hypothesis**
 CFM, by directly modeling the conditional distribution of Δs without a unimodal Gaussian assumption, produces higher‑fidelity simulated trajectories under compounding error. This yields higher‑quality synthetic data for SAC and improves sample efficiency versus the Gaussian BNN ensemble. Predictions:
@@ -157,13 +157,13 @@ Implementation notes:
 ## 8) How to run
 
 - Baseline MBPO (BNN, PyTorch):
-  - `python mbpo_pytorch/main_mbpo.py --env_name Hopper-v2 --model_type pytorch --rollout_min_length 1 --rollout_max_length 1`
+  - `python mbpo_pytorch/main_mbpo.py --env_name Hopper-v4 --model_type pytorch --rollout_min_length 1 --rollout_max_length 1`
 
 - Flow‑MBPO (CFM):
   - After adding `cfm_model.py` and a `cfm` branch in `main_mbpo.py` and `predict_env.py`:
-  - `python mbpo_pytorch/main_mbpo.py --env_name Hopper-v2 --model_type cfm --rollout_min_length 1 --rollout_max_length 1`
+  - `python mbpo_pytorch/main_mbpo.py --env_name Hopper-v4 --model_type cfm --rollout_min_length 1 --rollout_max_length 1`
 
-Repeat for `Walker2d-v2`. Run seeds {0,1,2,3,4} and aggregate mean ± 95% CI.
+Repeat for `Walker2d-v4`. Run seeds {0,1,2,3,4} and aggregate mean ± 95% CI.
 
 Baseline‑validation sweep (BNN): run small grids over `--learning_rate {1e-3,3e-4}` and `--weight_decay {0,1e-5,1e-4}`; keep other args identical; select best by holdout model error and early AUC.
 

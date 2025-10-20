@@ -11,7 +11,7 @@
 - 以 `pip install -e .` 方式安裝本專案（可選）；確保 `mbpo_pytorch` 可以被 Python 匯入。
 
 ## 2. 基準驗證流程（BNN Ensemble, L=1）
-此階段確認原始高斯 BNN 模型在 `Hopper-v2` 與 `Walker2d-v2` 上表現符合預期，並進行輕量超參數掃描。
+此階段確認原始高斯 BNN 模型在 `Hopper-v4` 與 `Walker2d-v4`（或 v2，視你的 MuJoCo 後端而定）上表現符合預期，並進行輕量超參數掃描。
 
 1. **固定設定**：
    - `--rollout_min_length 1 --rollout_max_length 1`（Stage‑1 要求）。
@@ -21,7 +21,7 @@
 2. **單次驗證範例**：
    ```bash
    python mbpo_pytorch/main_mbpo.py \
-     --env_name Hopper-v2 \
+     --env_name Hopper-v4 \
      --model_type pytorch \
      --rollout_min_length 1 --rollout_max_length 1 \
      --num_epoch 300 --seed 0
@@ -29,7 +29,7 @@
 
 3. **輕量網格搜尋**（學習率 × 權重衰減）：
    ```bash
-   for env in Hopper-v2 Walker2d-v2; do
+   for env in Hopper-v4 Walker2d-v4; do
      for lr in 0.001 0.0003; do
        for wd in 0 1e-5 1e-4; do
          python mbpo_pytorch/main_mbpo.py \
@@ -55,7 +55,7 @@
 2. **基本指令**：
    ```bash
    python mbpo_pytorch/main_mbpo.py \
-     --env_name Hopper-v2 \
+     --env_name Hopper-v4 \
      --model_type cfm \
      --rollout_min_length 1 --rollout_max_length 1 \
      --num_epoch 300 --seed 0
@@ -64,7 +64,7 @@
    ```bash
    for seed in 0 1 2 3 4; do
      python mbpo_pytorch/main_mbpo.py \
-       --env_name Hopper-v2 \
+       --env_name Hopper-v4 \
        --model_type cfm \
        --rollout_min_length 1 --rollout_max_length 1 \
        --cfm_integrator_steps 2 \
@@ -77,7 +77,7 @@
    - `--cfm_mc_samples` 調整 Monte Carlo 次數，預設為 1（若需更平滑的方差估計可改為 4）。
    - `--cfm_min_variance` 為 CFM 回傳的最小對角方差，避免數值問題。
 
-4. **Walker2d-v2**、其他環境依照相同步驟執行。
+4. **Walker2d-v4**、其他環境依照相同步驟執行。
 
 ## 4. 指標與資料整理
 - **回報（Return)**：依 `stdout` 或自訂 logging，記錄每個 epoch 的平均回報並計算 AUC(0–300k)。
